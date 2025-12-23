@@ -2,6 +2,10 @@
   let videoEl;
   let volume = 1;
   let isPlaying = false;
+  let currentTime = 0;
+  let duration = 0;
+  let isMuted = false;
+  let playbackRate = 1;
 
   const rows = [
     { title: "Trending Now", count: 10 },
@@ -24,6 +28,44 @@
   function onVolumeChange(event) {
     volume = event.target.value;
     videoEl.volume = volume;
+  }
+
+  function onSeek(event) {
+    const seekTime = (event.target.value / 100) * duration;
+    videoEl.currentTime = seekTime;
+  }
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    videoEl.muted = isMuted;
+  }
+
+  function changeSpeed(event) {
+    playbackRate = parseFloat(event.target.value);
+    videoEl.playbackRate = playbackRate;
+  }
+
+  function skipForward() {
+    videoEl.currentTime += 10;
+  }
+
+  function skipBackward() {
+    videoEl.currentTime -= 10;
+  }
+
+  function formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  function onTimeUpdate() {
+    currentTime = videoEl.currentTime;
+    duration = videoEl.duration;
+  }
+
+  function onLoadedMetadata() {
+    duration = videoEl.duration;
   }
 </script>
 
@@ -242,6 +284,35 @@
     accent-color: #e50914;
   }
 
+  .player-controls select {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .time-display {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
+    white-space: nowrap;
+  }
+
+  .progress-container {
+    margin-top: 10px;
+    padding: 0 16px;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+    accent-color: #e50914;
+    cursor: pointer;
+  }
+
   .rows {
     position: relative;
     z-index: 2;
@@ -336,10 +407,15 @@
     .player-controls {
       flex-direction: column;
       align-items: flex-start;
+      gap: 8px;
     }
 
     .player-controls input[type="range"] {
       width: 100%;
+    }
+
+    .progress-container {
+      padding: 0 20px;
     }
 
     .row-cards {
@@ -367,7 +443,7 @@
   <section class="hero">
     <div class="hero-media">
       <!-- svelte-ignore a11y_media_has_caption -->
-      <video bind:this={videoEl} src="0001-0140.mp4"></video>
+      <video bind:this={videoEl} src="0001-0140.mp4" on:timeupdate={onTimeUpdate} on:loadedmetadata={onLoadedMetadata}></video>
       <div class="hero-overlay"></div>
     </div>
 
@@ -385,8 +461,15 @@
         <button class="btn btn-info">More Info</button>
       </div>
       <div class="player-controls">
-        <button on:click={enterFullscreen}>Fullscreen</button>
-        <label for="volume">Volume</label>
+        <button on:click={skipBackward}>⏪ 10s</button>
+        <button on:click={togglePlay}>
+          {isPlaying ? "⏸️" : "▶️"}
+        </button>
+        <button on:click={skipForward}>⏩ 10s</button>
+        <button on:click={toggleMute}>
+          {isMuted ? "🔇" : "🔊"}
+        </button>
+        <label for="volume">Vol</label>
         <input
           id="volume"
           type="range"
@@ -395,6 +478,28 @@
           step="0.05"
           bind:value={volume}
           on:input={onVolumeChange}
+        />
+        <label for="speed">Speed</label>
+        <select id="speed" bind:value={playbackRate} on:change={changeSpeed}>
+          <option value="0.5">0.5x</option>
+          <option value="1">1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+        <div class="time-display">
+          {formatTime(currentTime)} / {formatTime(duration)}
+        </div>
+        <button on:click={enterFullscreen}>⛶</button>
+      </div>
+      <div class="progress-container">
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={(currentTime / duration) * 100 || 0}
+          on:input={onSeek}
+          class="progress-bar"
         />
       </div>
     </div>
